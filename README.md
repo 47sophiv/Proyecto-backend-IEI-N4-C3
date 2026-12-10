@@ -84,7 +84,7 @@ IEI_N4_C3-main2/
     ├── forms.py                            # Formularios ModelForm desacoplados con widgets
     ├── models.py                           # Modelos relacionales (Categoria, Producto, Cliente, Pedido, DetallePedido)
     ├── serializers.py                      # Serializadores DRF
-    ├── tests.py                            # Suite de 31 pruebas unitarias automatizadas
+    ├── tests.py                            # Suite de 35 pruebas unitarias automatizadas
     ├── urls.py                             # Mapa de rutas de todos los módulos CRUD CBV
     ├── views.py                            # CBV genéricas (ListView, DetailView, CreateView, UpdateView, DeleteView)
     ├── fixtures/
@@ -249,7 +249,7 @@ Acceder a la aplicación web en: **`http://127.0.0.1:8000/`**
 
 ## 6. Pruebas Automatizadas (Unit Tests)
 
-El proyecto cuenta con una suite completa de **31 pruebas unitarias** que verifican exhaustivamente:
+El proyecto cuenta con una suite completa de **35 pruebas unitarias** que verifican exhaustivamente:
 - Modelos relacionales y métodos `__str__`.
 - Validación de formularios `ModelForm` y widgets.
 - Todas las operaciones CRUD mediante CBV (`ListView`, `DetailView`, `CreateView`, `UpdateView`, `DeleteView`) para cada entidad.
@@ -261,7 +261,7 @@ python manage.py test
 ```
 **Resultado esperado:**
 ```text
-Ran 31 tests in ...s
+Ran 35 tests in ...s
 OK
 ```
 *(Nota: Durante la ejecución de `manage.py test`, Django utiliza automáticamente una base de datos SQLite en memoria para máxima velocidad y aislamiento).*

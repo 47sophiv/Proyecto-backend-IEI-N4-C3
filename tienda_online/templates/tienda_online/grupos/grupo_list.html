@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block titulo %}Grupos y permisos{% endblock %}
+{% block contenido %}
+<div class="max-w-6xl mx-auto space-y-6">
+  <div class="flex justify-between items-center bg-white p-6 rounded-2xl border border-indigo-100">
+    <h3 class="text-2xl font-black text-slate-900">Grupos y permisos</h3>
+    {% if perms.auth.add_group %}
+    <a href="{% url 'grupo_create' %}" class="text-sm font-bold text-white bg-indigo-600 px-4 py-2.5 rounded-xl">Nuevo grupo</a>
+    {% endif %}
+  </div>
+  <div class="bg-white rounded-2xl border border-indigo-100 overflow-x-auto">
+    <table class="table min-w-full">
+      <thead><tr><th class="px-6 py-3">Nombre</th><th class="px-6 py-3 text-center">Acciones</th></tr></thead>
+      <tbody>
+      {% for grupo in grupos %}
+      <tr><td class="px-6 py-4 font-bold">{{ grupo.name }}</td><td class="px-6 py-4 text-center space-x-2">
+        {% if perms.auth.change_group %}<a href="{% url 'grupo_update' grupo.pk %}" class="text-indigo-700">Editar</a>{% endif %}
+        {% if perms.auth.delete_group %}<a href="{% url 'grupo_delete' grupo.pk %}" class="text-rose-700">Eliminar</a>{% endif %}
+      </td></tr>
+      {% empty %}<tr><td colspan="2" class="px-6 py-8 text-center">No hay grupos registrados.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

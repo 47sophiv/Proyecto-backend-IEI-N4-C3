@@ -3,7 +3,9 @@ from django.urls import reverse_lazy
 from django.contrib import messages
 from django.contrib.auth import login, logout
 from django.contrib.auth.decorators import login_required
-from django.contrib.auth.mixins import LoginRequiredMixin
+from django.contrib.auth.decorators import permission_required
+from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
+from django.contrib.auth.models import Group
 from django.views.generic import ListView, CreateView, UpdateView, DeleteView, DetailView
 
 from rest_framework import viewsets
@@ -17,6 +19,7 @@ from .forms import (
     PedidoForm,
     CambiarEstadoForm,
     RegistroUsuarioForm,
+    FormularioGrupo,
 )
 from .serializer import (
     CategoriaSerializer,
@@ -128,20 +131,31 @@ def error_404(request, exception=None, *args, **kwargs):
     return render(request, '404.html', contexto, status=404)
 
 
+def error_403(request, exception=None, *args, **kwargs):
+    contexto = {
+        'titulo_error': 'Error 403',
+        'mensaje_error': 'No tienes permisos para realizar esta acción.',
+    }
+    return render(request, '403.html', contexto, status=403)
+
+
 # CRUD mediante FBV (Funciones) para Categoria
 @login_required
+@permission_required('tienda_online.view_categoria', raise_exception=True)
 def categoria_fbv_list(request):
     categorias = Categoria.objects.all().order_by('nombre')
     return render(request, 'tienda_online/categorias/categoria_list.html', {'categorias': categorias})
 
 
 @login_required
+@permission_required('tienda_online.view_categoria', raise_exception=True)
 def categoria_fbv_detail(request, pk):
     categoria = get_object_or_404(Categoria, pk=pk)
     return render(request, 'tienda_online/categorias/categoria_detail.html', {'categoria': categoria})
 
 
 @login_required
+@permission_required('tienda_online.add_categoria', raise_exception=True)
 def categoria_fbv_create(request):
     form = CategoriaForm(request.POST or None)
     if request.method == 'POST' and form.is_valid():
@@ -152,6 +166,7 @@ def categoria_fbv_create(request):
 
 
 @login_required
+@permission_required('tienda_online.change_categoria', raise_exception=True)
 def categoria_fbv_update(request, pk):
     categoria = get_object_or_404(Categoria, pk=pk)
     form = CategoriaForm(request.POST or None, instance=categoria)
@@ -163,6 +178,7 @@ def categoria_fbv_update(request, pk):
 
 
 @login_required
+@permission_required('tienda_online.delete_categoria', raise_exception=True)
 def categoria_fbv_delete(request, pk):
     categoria = get_object_or_404(Categoria, pk=pk)
     if request.method == 'POST':
@@ -176,58 +192,64 @@ def categoria_fbv_delete(request, pk):
 # 2. CRUD CBV: Entidad PRODUCTO (Evaluación 3 - Criterio 2)
 # ==============================================================================
 
-class ProductoListView(LoginRequiredMixin, ListView):
+class ProductoListView(LoginRequiredMixin, PermissionRequiredMixin, ListView):
     model = Producto
     template_name = 'tienda_online/productos/producto_list.html'
     context_object_name = 'object_list'
     ordering = ['-id']
+    permission_required = 'tienda_online.view_producto'
 
 
-class ProductoDetailView(LoginRequiredMixin, DetailView):
+class ProductoDetailView(LoginRequiredMixin, PermissionRequiredMixin, DetailView):
     model = Producto
     template_name = 'tienda_online/productos/producto_detail.html'
     context_object_name = 'producto'
+    permission_required = 'tienda_online.view_producto'
 
 
-class ProductoCreateView(LoginRequiredMixin, CreateView):
+class ProductoCreateView(LoginRequiredMixin, PermissionRequiredMixin, CreateView):
     model = Producto
     form_class = ProductoForm
     template_name = 'tienda_online/productos/producto_form.html'
     success_url = reverse_lazy('producto_list')
+    permission_required = 'tienda_online.add_producto'
 
     def form_valid(self, form):
         messages.success(self.request, "Producto creado exitosamente.")
         return super().form_valid(form)
 
 
-class ProductoUpdateView(LoginRequiredMixin, UpdateView):
+class ProductoUpdateView(LoginRequiredMixin, PermissionRequiredMixin, UpdateView):
     model = Producto
     form_class = ProductoForm
     template_name = 'tienda_online/productos/producto_form.html'
     success_url = reverse_lazy('producto_list')
+    permission_required = 'tienda_online.change_producto'
 
     def form_valid(self, form):
         messages.success(self.request, "Producto actualizado correctamente.")
         return super().form_valid(form)
 
 
-class ProductoDeleteView(LoginRequiredMixin, DeleteView):
+class ProductoDeleteView(LoginRequiredMixin, PermissionRequiredMixin, DeleteView):
     model = Producto
     template_name = 'tienda_online/productos/producto_confirm_delete.html'
     success_url = reverse_lazy('producto_list')
     context_object_name = 'producto'
+    permission_required = 'tienda_online.delete_producto'
 
     def delete(self, request, *args, **kwargs):
         messages.success(self.request, "Producto eliminado correctamente.")
         return super().delete(request, *args, **kwargs)
 
 
-class CambiarEstadoView(LoginRequiredMixin, UpdateView):
+class CambiarEstadoView(LoginRequiredMixin, PermissionRequiredMixin, UpdateView):
     """
     Acción rápida para cambiar el estado habilitado de un producto vía AJAX / POST.
     """
     model = Producto
     form_class = CambiarEstadoForm
+    permission_required = 'tienda_online.change_producto'
 
     def form_valid(self, form):
         self.object = form.save()
@@ -246,46 +268,51 @@ RegistroDeleteView = ProductoDeleteView
 # 3. CRUD CBV: Entidad CATEGORIA (Evaluación 3 - Criterio 2)
 # ==============================================================================
 
-class CategoriaListView(LoginRequiredMixin, ListView):
+class CategoriaListView(LoginRequiredMixin, PermissionRequiredMixin, ListView):
     model = Categoria
     template_name = 'tienda_online/categorias/categoria_list.html'
     context_object_name = 'categorias'
     ordering = ['nombre']
+    permission_required = 'tienda_online.view_categoria'
 
 
-class CategoriaDetailView(LoginRequiredMixin, DetailView):
+class CategoriaDetailView(LoginRequiredMixin, PermissionRequiredMixin, DetailView):
     model = Categoria
     template_name = 'tienda_online/categorias/categoria_detail.html'
     context_object_name = 'categoria'
+    permission_required = 'tienda_online.view_categoria'
 
 
-class CategoriaCreateView(LoginRequiredMixin, CreateView):
+class CategoriaCreateView(LoginRequiredMixin, PermissionRequiredMixin, CreateView):
     model = Categoria
     form_class = CategoriaForm
     template_name = 'tienda_online/categorias/categoria_form.html'
     success_url = reverse_lazy('categoria_list')
+    permission_required = 'tienda_online.add_categoria'
 
     def form_valid(self, form):
         messages.success(self.request, "Categoría creada exitosamente.")
         return super().form_valid(form)
 
 
-class CategoriaUpdateView(LoginRequiredMixin, UpdateView):
+class CategoriaUpdateView(LoginRequiredMixin, PermissionRequiredMixin, UpdateView):
     model = Categoria
     form_class = CategoriaForm
     template_name = 'tienda_online/categorias/categoria_form.html'
     success_url = reverse_lazy('categoria_list')
+    permission_required = 'tienda_online.change_categoria'
 
     def form_valid(self, form):
         messages.success(self.request, "Categoría actualizada correctamente.")
         return super().form_valid(form)
 
 
-class CategoriaDeleteView(LoginRequiredMixin, DeleteView):
+class CategoriaDeleteView(LoginRequiredMixin, PermissionRequiredMixin, DeleteView):
     model = Categoria
     template_name = 'tienda_online/categorias/categoria_confirm_delete.html'
     success_url = reverse_lazy('categoria_list')
     context_object_name = 'categoria'
+    permission_required = 'tienda_online.delete_categoria'
 
     def delete(self, request, *args, **kwargs):
         messages.success(self.request, "Categoría eliminada correctamente.")
@@ -296,46 +323,51 @@ class CategoriaDeleteView(LoginRequiredMixin, DeleteView):
 # 4. CRUD CBV: Entidad CLIENTE (Evaluación 3 - Criterio 2)
 # ==============================================================================
 
-class ClienteListView(LoginRequiredMixin, ListView):
+class ClienteListView(LoginRequiredMixin, PermissionRequiredMixin, ListView):
     model = Cliente
     template_name = 'tienda_online/clientes/cliente_list.html'
     context_object_name = 'clientes'
     ordering = ['-id']
+    permission_required = 'tienda_online.view_cliente'
 
 
-class ClienteDetailView(LoginRequiredMixin, DetailView):
+class ClienteDetailView(LoginRequiredMixin, PermissionRequiredMixin, DetailView):
     model = Cliente
     template_name = 'tienda_online/clientes/cliente_detail.html'
     context_object_name = 'cliente'
+    permission_required = 'tienda_online.view_cliente'
 
 
-class ClienteCreateView(LoginRequiredMixin, CreateView):
+class ClienteCreateView(LoginRequiredMixin, PermissionRequiredMixin, CreateView):
     model = Cliente
     form_class = ClienteForm
     template_name = 'tienda_online/clientes/cliente_form.html'
     success_url = reverse_lazy('cliente_list')
+    permission_required = 'tienda_online.add_cliente'
 
     def form_valid(self, form):
         messages.success(self.request, "Cliente registrado exitosamente.")
         return super().form_valid(form)
 
 
-class ClienteUpdateView(LoginRequiredMixin, UpdateView):
+class ClienteUpdateView(LoginRequiredMixin, PermissionRequiredMixin, UpdateView):
     model = Cliente
     form_class = ClienteForm
     template_name = 'tienda_online/clientes/cliente_form.html'
     success_url = reverse_lazy('cliente_list')
+    permission_required = 'tienda_online.change_cliente'
 
     def form_valid(self, form):
         messages.success(self.request, "Datos del cliente actualizados correctamente.")
         return super().form_valid(form)
 
 
-class ClienteDeleteView(LoginRequiredMixin, DeleteView):
+class ClienteDeleteView(LoginRequiredMixin, PermissionRequiredMixin, DeleteView):
     model = Cliente
     template_name = 'tienda_online/clientes/cliente_confirm_delete.html'
     success_url = reverse_lazy('cliente_list')
     context_object_name = 'cliente'
+    permission_required = 'tienda_online.delete_cliente'
 
     def delete(self, request, *args, **kwargs):
         messages.success(self.request, "Cliente eliminado correctamente.")
@@ -346,46 +378,51 @@ class ClienteDeleteView(LoginRequiredMixin, DeleteView):
 # 5. CRUD CBV: Entidad PEDIDO (Evaluación 3 - Criterio 2)
 # ==============================================================================
 
-class PedidoListView(LoginRequiredMixin, ListView):
+class PedidoListView(LoginRequiredMixin, PermissionRequiredMixin, ListView):
     model = Pedido
     template_name = 'tienda_online/pedidos/pedido_list.html'
     context_object_name = 'pedidos'
     ordering = ['-fecha_pedido']
+    permission_required = 'tienda_online.view_pedido'
 
 
-class PedidoDetailView(LoginRequiredMixin, DetailView):
+class PedidoDetailView(LoginRequiredMixin, PermissionRequiredMixin, DetailView):
     model = Pedido
     template_name = 'tienda_online/pedidos/pedido_detail.html'
     context_object_name = 'pedido'
+    permission_required = 'tienda_online.view_pedido'
 
 
-class PedidoCreateView(LoginRequiredMixin, CreateView):
+class PedidoCreateView(LoginRequiredMixin, PermissionRequiredMixin, CreateView):
     model = Pedido
     form_class = PedidoForm
     template_name = 'tienda_online/pedidos/pedido_form.html'
     success_url = reverse_lazy('pedido_list')
+    permission_required = 'tienda_online.add_pedido'
 
     def form_valid(self, form):
         messages.success(self.request, "Pedido registrado exitosamente.")
         return super().form_valid(form)
 
 
-class PedidoUpdateView(LoginRequiredMixin, UpdateView):
+class PedidoUpdateView(LoginRequiredMixin, PermissionRequiredMixin, UpdateView):
     model = Pedido
     form_class = PedidoForm
     template_name = 'tienda_online/pedidos/pedido_form.html'
     success_url = reverse_lazy('pedido_list')
+    permission_required = 'tienda_online.change_pedido'
 
     def form_valid(self, form):
         messages.success(self.request, "Pedido actualizado correctamente.")
         return super().form_valid(form)
 
 
-class PedidoDeleteView(LoginRequiredMixin, DeleteView):
+class PedidoDeleteView(LoginRequiredMixin, PermissionRequiredMixin, DeleteView):
     model = Pedido
     template_name = 'tienda_online/pedidos/pedido_confirm_delete.html'
     success_url = reverse_lazy('pedido_list')
     context_object_name = 'pedido'
+    permission_required = 'tienda_online.delete_pedido'
 
     def delete(self, request, *args, **kwargs):
         messages.success(self.request, "Pedido eliminado correctamente.")
@@ -427,6 +464,36 @@ def vista_protegida(request):
         'mensaje': 'Acceso autorizado al área protegida.',
         'usuario': request.user
     })
+
+
+class GrupoBaseMixin(LoginRequiredMixin, PermissionRequiredMixin):
+    model = Group
+    success_url = reverse_lazy('grupo_list')
+
+
+class GrupoListView(GrupoBaseMixin, ListView):
+    permission_required = 'auth.view_group'
+    template_name = 'tienda_online/grupos/grupo_list.html'
+    context_object_name = 'grupos'
+    ordering = ['name']
+
+
+class GrupoCreateView(GrupoBaseMixin, CreateView):
+    permission_required = 'auth.add_group'
+    form_class = FormularioGrupo
+    template_name = 'tienda_online/grupos/grupo_form.html'
+
+
+class GrupoUpdateView(GrupoBaseMixin, UpdateView):
+    permission_required = 'auth.change_group'
+    form_class = FormularioGrupo
+    template_name = 'tienda_online/grupos/grupo_form.html'
+
+
+class GrupoDeleteView(GrupoBaseMixin, DeleteView):
+    permission_required = 'auth.delete_group'
+    template_name = 'tienda_online/grupos/grupo_confirm_delete.html'
+    context_object_name = 'grupo'
 
 
 # ==============================================================================

@@ -1,7 +1,40 @@
 from django import forms
 from django.contrib.auth.forms import UserCreationForm
 from django.contrib.auth.models import User
+from django.contrib.auth.models import Group, Permission
 from .models import Producto, Categoria, Cliente, Pedido, DetallePedido
+
+
+class FormularioGrupo(forms.ModelForm):
+    permissions = forms.ModelMultipleChoiceField(
+        queryset=Permission.objects.all(),
+        required=False,
+        widget=forms.CheckboxSelectMultiple,
+    )
+    usuarios = forms.ModelMultipleChoiceField(
+        queryset=User.objects.all(),
+        required=False,
+        widget=forms.CheckboxSelectMultiple,
+    )
+
+    class Meta:
+        model = Group
+        fields = ['name', 'permissions']
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['name'].widget.attrs.update({
+            'class': 'form-control',
+            'placeholder': 'Nombre del grupo...',
+        })
+        if self.instance.pk:
+            self.fields['usuarios'].initial = self.instance.user_set.all()
+
+    def save(self, commit=True):
+        grupo = super().save(commit=commit)
+        if commit:
+            grupo.user_set.set(self.cleaned_data['usuarios'])
+        return grupo
 
 
 # ==============================================================================

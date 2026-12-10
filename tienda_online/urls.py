@@ -59,6 +59,12 @@ urlpatterns = [
     path('pedidos/<int:pk>/editar/', views.PedidoUpdateView.as_view(), name='pedido_update'),
     path('pedidos/<int:pk>/eliminar/', views.PedidoDeleteView.as_view(), name='pedido_delete'),
 
+    # CRUD de grupos y permisos
+    path('grupos/', views.GrupoListView.as_view(), name='grupo_list'),
+    path('grupos/crear/', views.GrupoCreateView.as_view(), name='grupo_create'),
+    path('grupos/<int:pk>/editar/', views.GrupoUpdateView.as_view(), name='grupo_update'),
+    path('grupos/<int:pk>/eliminar/', views.GrupoDeleteView.as_view(), name='grupo_delete'),
+
     # 6. Vista de sesión protegida
     path('protegida/', views.vista_protegida, name='vista_protegida'),
 

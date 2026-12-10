@@ -149,6 +149,7 @@ activemq-data/
 
 # Environments
 # .env (permitido para la evaluación según requerimiento)
+.env
 .envrc
 .venv
 .venv*

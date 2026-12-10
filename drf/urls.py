@@ -27,3 +27,4 @@ urlpatterns += staticfiles_urlpatterns()
 
 # Manejador global para el error 404 personalizado (Sección 8)
 handler404 = 'tienda_online.views.error_404'
+handler403 = 'tienda_online.views.error_403'

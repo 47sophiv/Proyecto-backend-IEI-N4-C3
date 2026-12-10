@@ -1,7 +1,7 @@
 from decimal import Decimal
-from django.test import TestCase, Client
+from django.test import TestCase, Client, override_settings
 from django.urls import reverse
-from django.contrib.auth.models import User
+from django.contrib.auth.models import User, Permission
 from rest_framework.test import APIClient
 from .models import Categoria, Producto, Cliente, Pedido, DetallePedido
 from .forms import CategoriaForm, ProductoForm, ClienteForm, PedidoForm
@@ -126,6 +126,8 @@ class TiendaOnlineCBVTests(TestCase):
             total=Decimal("29990.00")
         )
         self.user = User.objects.create_user(username="testuser", password="password123")
+        for permission in Permission.objects.filter(content_type__app_label='tienda_online'):
+            self.user.user_permissions.add(permission)
         self.client.force_login(self.user)
 
     # --- Home & Auth ---
@@ -314,7 +316,17 @@ class TiendaOnlineSecurityAndAPITests(TestCase):
     def setUp(self):
         self.categoria = Categoria.objects.create(nombre="API", descripcion="Prueba API")
         self.user = User.objects.create_user(username="apiuser", password="password123")
+        for permission in Permission.objects.filter(content_type__app_label='tienda_online'):
+            self.user.user_permissions.add(permission)
         self.api = APIClient()
+
+    @override_settings(DEBUG=True)
+    def test_ruta_inexistente_muestra_404_generico(self):
+        response = self.client.get('/esta-ruta-no-existe/')
+
+        self.assertEqual(response.status_code, 404)
+        self.assertContains(response, 'Página no encontrada', status_code=404)
+        self.assertNotContains(response, 'Technical 404', status_code=404)
 
     def test_api_requires_authentication(self):
         response = self.api.get('/api/categorias/')

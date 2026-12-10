@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block titulo %}Administrar grupo{% endblock %}
+{% block contenido %}
+<div class="max-w-3xl mx-auto bg-white p-6 rounded-2xl border border-indigo-100 space-y-5">
+  <h3 class="text-2xl font-black">Administrar grupo</h3>
+  <form method="post">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    <div>{{ form.name.label_tag }} {{ form.name }} {{ form.name.errors }}</div>
+    <div>{{ form.permissions.label_tag }} {{ form.permissions }} {{ form.permissions.errors }}</div>
+    <div>{{ form.usuarios.label_tag }} {{ form.usuarios }} {{ form.usuarios.errors }}</div>
+    <div class="flex gap-3">
+      <button type="submit" class="text-sm font-bold text-white bg-indigo-600 px-5 py-2.5 rounded-xl">Guardar</button>
+      <a href="{% url 'grupo_list' %}" class="text-sm font-bold text-slate-700 bg-slate-100 px-5 py-2.5 rounded-xl">Cancelar</a>
+    </div>
+  </form>
+</div>
+{% endblock %}
