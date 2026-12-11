@@ -1,10 +1,10 @@
 from decimal import Decimal
 from django.test import TestCase, Client, override_settings
 from django.urls import reverse
-from django.contrib.auth.models import User, Permission
+from django.contrib.auth.models import Group, User, Permission
 from rest_framework.test import APIClient
 from .models import Categoria, Producto, Cliente, Pedido, DetallePedido
-from .forms import CategoriaForm, ProductoForm, ClienteForm, PedidoForm
+from .forms import CategoriaForm, ProductoForm, ClienteForm, PedidoForm, FormularioGrupo
 
 
 class TiendaOnlineModelTests(TestCase):
@@ -331,6 +331,60 @@ class TiendaOnlineSecurityAndAPITests(TestCase):
     def test_api_requires_authentication(self):
         response = self.api.get('/api/categorias/')
         self.assertIn(response.status_code, (401, 403))
+
+    def test_api_enforces_model_permissions(self):
+        user = User.objects.create_user(username='limited-api-user', password='password123')
+        self.api.force_authenticate(user=user)
+
+        response = self.api.get('/api/categorias/')
+        self.assertEqual(response.status_code, 403)
+
+        view_permission = Permission.objects.get(
+            content_type__app_label='tienda_online',
+            codename='view_categoria',
+        )
+        user.user_permissions.add(view_permission)
+        user = User.objects.get(pk=user.pk)
+        self.api.force_authenticate(user=user)
+        response = self.api.get('/api/categorias/')
+        self.assertEqual(response.status_code, 200)
+
+        response = self.api.post('/api/categorias/', {'nombre': 'Sin permiso'}, format='json')
+        self.assertEqual(response.status_code, 403)
+
+    def test_swagger_and_redoc_are_available(self):
+        for url in ('/swagger/', '/redoc/'):
+            with self.subTest(url=url):
+                response = self.client.get(url)
+                self.assertEqual(response.status_code, 200)
+
+        response = self.client.get('/swagger.json')
+        self.assertEqual(response.status_code, 200)
+        self.assertIn('/api/categorias/', response.json()['paths'])
+
+    def test_group_form_assigns_permissions_and_users(self):
+        user = User.objects.create_user(username='group-user', password='password123')
+        view_permission = Permission.objects.get(
+            content_type__app_label='tienda_online',
+            codename='view_producto',
+        )
+        form = FormularioGrupo(data={
+            'name': 'Lectores de productos',
+            'permissions': [view_permission.pk],
+            'usuarios': [user.pk],
+        })
+
+        self.assertTrue(form.is_valid(), form.errors)
+        group = form.save()
+        self.assertEqual(list(group.permissions.all()), [view_permission])
+        self.assertEqual(list(user.groups.all()), [group])
+
+    def test_web_crud_denies_authenticated_user_without_permission(self):
+        user = User.objects.create_user(username='limited-web-user', password='password123')
+        self.client.force_login(user)
+
+        response = self.client.get(reverse('producto_list'))
+        self.assertEqual(response.status_code, 403)
 
     def test_api_crud_categoria(self):
         self.api.force_authenticate(user=self.user)

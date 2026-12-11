@@ -4,9 +4,9 @@ Sistema backend profesional desarrollado con **Python** y **Django** para la ges
 
 ---
 
-## 1. Cumplimiento de Requerimientos y Evaluación 3
+## 1. Cumplimiento de Requerimientos y Evaluación 4
 
-Este proyecto cumple de forma integral con todos los requerimientos acumulativos y los criterios de la **Evaluación N° 3 (CRUD mediante Class-Based Views - CBV)**:
+El proyecto conserva los requerimientos acumulativos de las evaluaciones anteriores e incorpora autenticación, permisos y documentación API para la **Evaluación N.° 4**:
 
 1. **Requerimientos Acumulativos:**
    - Aislamiento de dependencias mediante entorno virtual (`.venv`).
@@ -15,8 +15,10 @@ Este proyecto cumple de forma integral con todos los requerimientos acumulativos
    - Manejo de archivos estáticos centralizados en `static/` (Bootstrap, DataTables, jQuery, imágenes).
    - Integración nativa con base de datos relacional MySQL (con fallback automático a SQLite en pruebas unitarias) mediante Django ORM.
    - Carga de datos iniciales (`datos_iniciales.json`) y script SQL [`script_base_datos.sql`](script_base_datos.sql).
-   - Variables de entorno centralizadas mediante [.env](file:///.env) y `python-decouple`.
+   - Configuración mediante variables de entorno (`.env`, excluido de Git) y `python-decouple`.
    - Django REST Framework (DRF) completamente operativo en `/api/`.
+   - Documentación OpenAPI disponible en Swagger (`/swagger/`) y ReDoc (`/redoc/`).
+   - Endpoints de la API protegidos con autenticación y permisos de modelo CRUD.
 
 2. **CRUD Completo mediante Vistas Basadas en Clases (CBV):**
    - Implementación de las 5 vistas genéricas estándar de Django para cada entidad principal:
@@ -61,12 +63,15 @@ En el modelo relacional de comercio electrónico de este proyecto, la entidad `D
 
 ```text
 IEI_N4_C3-main2/
-├── .env                                    # Variables de entorno preconfiguradas
+├── .env.example                            # Plantilla de variables de entorno (copiar a .env)
 ├── .gitignore                              # Archivos y carpetas excluidos de Git
 ├── manage.py                               # Utilidad CLI principal de Django
 ├── README.md                               # Documentación técnica completa
 ├── requirements.txt                        # Dependencias registradas del proyecto
 ├── script_base_datos.sql                   # Script SQL de creación y datos de prueba
+├── sql_crear_base_datos.sql                # Creación de la base MySQL
+├── sql_crear_usuario.sql                   # Creación del usuario de aplicación
+├── sql_asignar_permisos.sql                # Permisos MySQL del usuario de aplicación
 ├── conexion_sqlalchemy.py                  # Script de prueba de conexión directa
 ├── drf/                                    # Núcleo del proyecto Django (motor_django)
 │   ├── __init__.py
@@ -84,7 +89,7 @@ IEI_N4_C3-main2/
     ├── forms.py                            # Formularios ModelForm desacoplados con widgets
     ├── models.py                           # Modelos relacionales (Categoria, Producto, Cliente, Pedido, DetallePedido)
     ├── serializers.py                      # Serializadores DRF
-    ├── tests.py                            # Suite de 35 pruebas unitarias automatizadas
+    ├── tests.py                            # Pruebas automatizadas de modelos, CRUD, permisos y documentación
     ├── urls.py                             # Mapa de rutas de todos los módulos CRUD CBV
     ├── views.py                            # CBV genéricas (ListView, DetailView, CreateView, UpdateView, DeleteView)
     ├── fixtures/
@@ -170,6 +175,9 @@ IEI_N4_C3-main2/
 | `http://127.0.0.1:8000/registro/` | `views.registro` | Registro de usuarios nuevos mediante `ModelForm`. |
 | `http://127.0.0.1:8000/protegida/` | `views.vista_protegida` | Acceso restringido por sesión (`@login_required`). |
 | `http://127.0.0.1:8000/api/` | `router.urls` | Raíz de endpoints REST de Django REST Framework. |
+| `http://127.0.0.1:8000/swagger/` | `drf-yasg` | Interfaz interactiva Swagger UI. |
+| `http://127.0.0.1:8000/redoc/` | `drf-yasg` | Documentación de referencia ReDoc. |
+| `http://127.0.0.1:8000/swagger.json` | `drf-yasg` | Esquema OpenAPI en JSON. |
 | `http://127.0.0.1:8000/admin/` | `admin.site.urls` | Panel de administración oficial de Django. |
 | `http://127.0.0.1:8000/404/` | `views.error_404` | Demostración de página no encontrada personalizada. |
 
@@ -184,7 +192,7 @@ Además de las CBV existentes, se incluye un CRUD mediante vistas basadas en fun
 | Editar | `/fbv/categorias/<pk>/editar/` |
 | Eliminar | `/fbv/categorias/<pk>/eliminar/` |
 
-Todas las rutas CRUD y los endpoints API requieren autenticación.
+Las vistas CRUD requieren autenticación y el permiso específico de la operación. La API requiere autenticación y permisos `view`, `add`, `change` o `delete` según el método HTTP. Las páginas de documentación OpenAPI son públicas.
 
 ### Scripts separados de MySQL
 La configuración se puede reconstruir ejecutando estos archivos en orden:
@@ -203,7 +211,14 @@ git clone https://github.com/47sophiv/Proyecto-backend-IEI-N4-C3.git
 cd Proyecto-backend-IEI-N4-C3
 ```
 
-### Paso 2: Crear y activar el ambiente virtual
+### Paso 2: Configurar las variables de entorno
+Crear el archivo local `.env` a partir de la plantilla. En PowerShell:
+```powershell
+Copy-Item .env.example .env
+```
+Editar `.env` y configurar una `SECRET_KEY` propia, `DEBUG`, `ALLOWED_HOSTS` y las credenciales de la base de datos. No subir `.env` ni compartir sus credenciales; el archivo está excluido por `.gitignore`.
+
+### Paso 3: Crear y activar el ambiente virtual
 - **Creación:**
   ```bash
   python -m venv .venv
@@ -219,27 +234,30 @@ cd Proyecto-backend-IEI-N4-C3
   .\.venv\Scripts\activate.bat
   ```
 
-### Paso 3: Instalar dependencias
+### Paso 4: Instalar dependencias
 ```bash
 pip install -r requirements.txt
 ```
 
-### Paso 4: Base de Datos MySQL y Migraciones
-1. Importar el script SQL [`script_base_datos.sql`](script_base_datos.sql) en su gestor MySQL:
+### Paso 5: Base de Datos MySQL y Migraciones
+1. Ejecutar los scripts SQL en este orden, con un usuario que tenga permisos para crear la base de datos y el usuario de aplicación:
    ```bash
-   mysql -u root -p < script_base_datos.sql
+   mysql -u root -p < sql_crear_base_datos.sql
+   mysql -u root -p < sql_crear_usuario.sql
+   mysql -u root -p < sql_asignar_permisos.sql
    ```
+   Configurar en `.env` los valores que correspondan a esa base y usuario.
 2. Ejecutar las migraciones de Django:
    ```bash
    python manage.py migrate
    ```
 
-### Paso 5: Cargar datos iniciales (Fixtures)
+### Paso 6: Cargar datos iniciales (opcional)
 ```bash
-python manage.py loaddata datos_iniciales.json
+python manage.py loaddata tienda_online/fixtures/datos_iniciales.json
 ```
 
-### Paso 6: Ejecutar el servidor de desarrollo
+### Paso 7: Ejecutar el servidor de desarrollo
 ```bash
 python manage.py runserver
 ```
@@ -249,19 +267,18 @@ Acceder a la aplicación web en: **`http://127.0.0.1:8000/`**
 
 ## 6. Pruebas Automatizadas (Unit Tests)
 
-El proyecto cuenta con una suite completa de **35 pruebas unitarias** que verifican exhaustivamente:
+Las pruebas automatizadas verifican:
 - Modelos relacionales y métodos `__str__`.
 - Validación de formularios `ModelForm` y widgets.
 - Todas las operaciones CRUD mediante CBV (`ListView`, `DetailView`, `CreateView`, `UpdateView`, `DeleteView`) para cada entidad.
-- Control de autenticación, vistas protegidas y respuestas de error.
+- Control de autenticación, permisos CRUD web y API, asignación de usuarios/permisos a grupos, documentación Swagger/ReDoc y respuestas de error.
 
 Para ejecutar la suite de pruebas:
 ```bash
 python manage.py test
 ```
-**Resultado esperado:**
-```text
-Ran 35 tests in ...s
-OK
-```
-*(Nota: Durante la ejecución de `manage.py test`, Django utiliza automáticamente una base de datos SQLite en memoria para máxima velocidad y aislamiento).*
+Durante `manage.py test`, Django utiliza una base de datos SQLite en memoria para aislamiento.
+
+## 7. Evidencias de evaluación
+
+El PDF `evidencias.pdf` debe generarse con capturas reales de la ejecución local: login, logout, acceso autorizado y denegado, administración de grupos/permisos, Swagger y ReDoc. En las capturas se debe conservar la URL visible y, cuando corresponda, el terminal con solicitudes y códigos HTTP. El PDF no se incluye en este repositorio todavía; debe agregarse después de tomar esas capturas del proyecto ejecutándose.

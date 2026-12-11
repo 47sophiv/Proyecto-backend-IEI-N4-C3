@@ -10,6 +10,7 @@ from django.views.generic import ListView, CreateView, UpdateView, DeleteView, D
 
 from rest_framework import viewsets
 from rest_framework.authentication import SessionAuthentication
+from rest_framework.permissions import DjangoModelPermissions
 
 from .models import Categoria, Producto, Cliente, Pedido, DetallePedido
 from .forms import (
@@ -500,31 +501,44 @@ class GrupoDeleteView(GrupoBaseMixin, DeleteView):
 # 7. Vistas Basadas en Clases (CBV) para DRF (API REST Acumulativa)
 # ==============================================================================
 
+class APIModelPermissions(DjangoModelPermissions):
+    perms_map = {
+        **DjangoModelPermissions.perms_map,
+        'GET': ['%(app_label)s.view_%(model_name)s'],
+        'HEAD': ['%(app_label)s.view_%(model_name)s'],
+    }
+
+
 class CategoriaViewSet(viewsets.ModelViewSet):
     queryset = Categoria.objects.all()
     serializer_class = CategoriaSerializer
     authentication_classes = [SessionAuthentication]
+    permission_classes = [APIModelPermissions]
 
 
 class ProductoViewSet(viewsets.ModelViewSet):
     queryset = Producto.objects.all()
     serializer_class = ProductoSerializer
     authentication_classes = [SessionAuthentication]
+    permission_classes = [APIModelPermissions]
 
 
 class ClienteViewSet(viewsets.ModelViewSet):
     queryset = Cliente.objects.all()
     serializer_class = ClienteSerializer
     authentication_classes = [SessionAuthentication]
+    permission_classes = [APIModelPermissions]
 
 
 class PedidoViewSet(viewsets.ModelViewSet):
     queryset = Pedido.objects.all()
     serializer_class = PedidoSerializer
     authentication_classes = [SessionAuthentication]
+    permission_classes = [APIModelPermissions]
 
 
 class DetallePedidoViewSet(viewsets.ModelViewSet):
     queryset = DetallePedido.objects.all()
     serializer_class = DetallePedidoSerializer
     authentication_classes = [SessionAuthentication]
+    permission_classes = [APIModelPermissions]
